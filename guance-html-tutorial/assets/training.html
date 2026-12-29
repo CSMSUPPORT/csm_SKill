@@ -1,0 +1,1671 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>观测云 · 访问记录查询</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        --bg: #edf1f6;
+        --paper: #fff;
+        --ink: #102441;
+        --text: #374962;
+        --muted: #546983;
+        --line: #d9e1eb;
+        --soft: #f2f6fc;
+        --hot: #ff6600;
+        --blue: #245cd1;
+        --warm: #fff4eb;
+        --fire: #ad4400;
+        --bar: 54px;
+        margin: 0;
+        color: var(--ink);
+        background: var(--bg);
+        font:
+          15px/1.55 -apple-system,
+          BlinkMacSystemFont,
+          "PingFang SC",
+          "Microsoft YaHei",
+          sans-serif;
+      }
+      body.dark {
+        --bg: #0c1523;
+        --paper: #152338;
+        --ink: #eef4ff;
+        --text: #d9e4f4;
+        --muted: #aabbce;
+        --soft: #20334c;
+        --line: #384b63;
+        --blue: #92baff;
+        --warm: #382b28;
+        --fire: #ffad73;
+        color-scheme: dark;
+      }
+      button,
+      input {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        cursor: pointer;
+        background: none;
+        border: 0;
+        padding: 0.43em 0.76em;
+        border-radius: 6px;
+      }
+      button:hover,
+      button:focus-visible {
+        background: var(--soft);
+        color: var(--blue);
+      }
+      button:disabled {
+        opacity: 0.36;
+        cursor: default;
+      }
+      a {
+        color: var(--blue);
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      h1,
+      p,
+      figure,
+      pre {
+        margin: 0;
+      }
+      header,
+      footer {
+        height: var(--bar);
+        display: flex;
+        align-items: center;
+        padding: 0 2.1vw;
+        background: var(--paper);
+        gap: 0.4em;
+        position: fixed;
+        left: 0;
+        right: 0;
+        z-index: 5;
+      }
+      header {
+        top: 0;
+        border-bottom: 1px solid var(--line);
+      }
+      footer {
+        bottom: 0;
+        border-top: 1px solid var(--line);
+      }
+      .spacer {
+        flex: 1;
+      }
+      .brand {
+        font-size: 18px;
+        font-weight: 750;
+        letter-spacing: 0.02em;
+        display: flex;
+        gap: 9px;
+        align-items: center;
+      }
+      .brand i {
+        width: 19px;
+        height: 19px;
+        border: 5px solid var(--hot);
+        border-radius: 50%;
+        position: relative;
+      }
+      .brand i:after {
+        content: "";
+        position: absolute;
+        inset: 2px;
+        border-radius: 50%;
+        background: var(--hot);
+      }
+      header small {
+        color: var(--muted);
+        border-left: 1px solid var(--line);
+        padding-left: 17px;
+        margin-left: 12px;
+        font-size: 14px;
+      }
+      #full,
+      #next {
+        color: white;
+        background: #1a345b;
+      }
+      #full:hover,
+      #next:hover {
+        background: #285187;
+      }
+      #toc {
+        font-weight: 600;
+      }
+      #counter {
+        width: 80px;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+      }
+      #tips {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      main {
+        height: calc(100dvh - 2 * var(--bar));
+        margin-top: var(--bar);
+        display: grid;
+        place-items: center;
+      }
+      article {
+        container-type: inline-size;
+        background: var(--paper);
+        width: min(100vw, calc((100dvh - 2 * var(--bar)) * 1.7777778));
+        display: none;
+        position: relative;
+      }
+      article.active {
+        display: block;
+      }
+      .sheet {
+        height: 56.25cqw;
+        padding: 3.2cqw 5cqw 3.1cqw;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        overflow: hidden;
+        font-size: 1.58cqw;
+      }
+      .line,
+      .take,
+      .sub,
+      .body {
+        position: relative;
+        z-index: 1;
+      }
+      .line {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 1.25cqw;
+        line-height: 1.4;
+        font-weight: 600;
+        color: var(--muted);
+      }
+      .line > span:first-child {
+        border-left: 0.38cqw solid var(--hot);
+        padding-left: 0.85cqw;
+      }
+      .line a {
+        font-weight: 500;
+        font-size: 1.14cqw;
+        color: var(--muted);
+      }
+      h1 {
+        font-size: 3.52cqw;
+        letter-spacing: -0.025em;
+        line-height: 1.25;
+        margin: 1.8cqw 0 0.9cqw;
+        font-weight: 750;
+        position: relative;
+        z-index: 2;
+      }
+      .sub {
+        font-size: 1.52cqw;
+        color: var(--muted);
+      }
+      .body {
+        flex: 1;
+        display: flex;
+        justify-content: center;
+        flex-direction: column;
+        min-height: 0;
+      }
+      .take {
+        display: flex;
+        align-items: center;
+        gap: 1.25cqw;
+        font-size: 1.34cqw;
+        background: var(--warm);
+        padding: 1.12cqw 1.45cqw;
+        color: var(--text);
+        border-left: 0.3cqw solid var(--hot);
+      }
+      .take b {
+        white-space: nowrap;
+        color: var(--fire);
+      }
+      .cover .body {
+        position: static;
+      }
+      .cover h1 {
+        margin-top: 11.3cqw;
+        font-size: 5.3cqw;
+        line-height: 1.28;
+      }
+      .cover em {
+        font-style: normal;
+        color: var(--ink);
+      }
+      .cover .sub {
+        margin-top: 1cqw;
+        font-size: 1.78cqw;
+        color: var(--text);
+      }
+      .meta {
+        position: absolute;
+        bottom: 14.7cqw;
+        left: 5.12cqw;
+        font-size: 1.22cqw;
+        color: var(--blue);
+        font-weight: 600;
+      }
+      .art {
+        position: absolute;
+        right: 2cqw;
+        top: 8cqw;
+        width: 45cqw;
+        color: var(--ink);
+      }
+      .cover .take {
+        background: none;
+        border: 0;
+        border-top: 1px solid var(--line);
+        padding: 1.5cqw 0 0;
+        justify-content: space-between;
+        color: var(--muted);
+        font-size: 1.22cqw;
+      }
+      .cover .take b {
+        color: var(--ink);
+        font-size: 1.45cqw;
+      }
+      .split {
+        display: grid;
+        grid-template-columns: 40fr 56fr;
+        gap: 3cqw;
+        align-items: center;
+      }
+      .split.even {
+        grid-template-columns: 1fr 1.15fr;
+        gap: 4cqw;
+      }
+      .split > div {
+        min-width: 0;
+      }
+      ol {
+        padding: 0;
+        margin: 0;
+        list-style: none;
+        counter-reset: point;
+      }
+      li {
+        padding-left: 3.2cqw;
+        position: relative;
+      }
+      li + li {
+        margin-top: 1.43cqw;
+      }
+      li:before {
+        counter-increment: point;
+        content: counter(point, decimal-leading-zero);
+        position: absolute;
+        left: 0;
+        top: 0.15cqw;
+        color: var(--blue);
+        font:
+          bold 1.43cqw/1.5 ui-monospace,
+          monospace;
+      }
+      li b {
+        font-size: 1.72cqw;
+      }
+      li p {
+        margin-top: 0.2cqw;
+        color: var(--text);
+        font-size: 1.43cqw;
+        line-height: 1.56;
+      }
+      code {
+        font:
+          0.92em ui-monospace,
+          Menlo,
+          monospace;
+        color: var(--blue);
+        overflow-wrap: anywhere;
+      }
+      .photo {
+        display: block;
+        cursor: zoom-in;
+        padding: 0;
+        border-radius: 0.55cqw;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        width: 100%;
+        background: white;
+        box-shadow: 0 0.4cqw 1.4cqw #1937670d;
+      }
+      .photo:hover {
+        outline: 2px solid var(--blue);
+      }
+      img {
+        width: 100%;
+        max-height: 27cqw;
+        object-fit: contain;
+        display: block;
+      }
+      figcaption {
+        font-size: 1.15cqw;
+        color: var(--muted);
+        margin-top: 0.8cqw;
+        text-align: center;
+      }
+      .call,
+      .sample,
+      .ask {
+        background: var(--soft);
+        border-radius: 0.7cqw;
+        padding: 2.6cqw 2.9cqw;
+      }
+      .call small,
+      .sample small {
+        font-size: 1.34cqw;
+        color: var(--blue);
+        font-weight: 600;
+      }
+      .call strong {
+        display: block;
+        font-size: 2.85cqw;
+        line-height: 1.38;
+        margin: 1.45cqw 0;
+      }
+      .call p,
+      .hint {
+        font-size: 1.49cqw;
+        line-height: 1.68;
+        color: var(--text);
+      }
+      .hint {
+        margin-top: 1.6cqw;
+      }
+      .sample pre {
+        font:
+          1.72cqw/1.85 Menlo,
+          monospace;
+        margin: 2cqw 0;
+        white-space: pre-wrap;
+      }
+      .ask p {
+        font-size: 1.78cqw;
+        line-height: 1.67;
+      }
+      .ask button,
+      .sample button {
+        font-size: 1.27cqw;
+        background: var(--paper);
+        color: var(--blue);
+        border: 1px solid var(--line);
+      }
+      .ask button {
+        margin-top: 1.1cqw;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+        font-size: 1.51cqw;
+        color: var(--text);
+      }
+      td,
+      th {
+        border-bottom: 1px solid var(--line);
+        padding: 1.1cqw 1.25cqw;
+        line-height: 1.53;
+      }
+      th {
+        background: var(--soft);
+        color: var(--ink);
+        font-size: 1.39cqw;
+      }
+      td:first-child {
+        color: var(--ink);
+        font-weight: 650;
+        white-space: nowrap;
+      }
+      td code {
+        font-size: 0.88em;
+      }
+      aside {
+        display: none;
+      }
+      body.read main {
+        display: block;
+        height: auto;
+        margin: calc(var(--bar) + 20px) auto 80px;
+        width: min(1080px, calc(100% - 456px));
+      }
+      .read article {
+        display: block;
+        width: 100%;
+        margin: 0 auto 22px;
+        scroll-margin-top: calc(var(--bar) + 15px);
+      }
+      .read aside {
+        display: block;
+        position: fixed;
+        top: var(--bar);
+        bottom: var(--bar);
+        overflow: auto;
+        width: 218px;
+        padding: 24px 10px;
+        background: var(--paper);
+      }
+      #right {
+        right: 0;
+      }
+      aside button,
+      dialog nav button {
+        display: block;
+        width: 100%;
+        text-align: left;
+        font-size: 14px;
+      }
+      aside b,
+      nav b {
+        display: block;
+        font-size: 13px;
+        color: var(--muted);
+        margin: 0.8em 10px;
+      }
+      .chosen {
+        color: var(--blue);
+        background: var(--soft);
+      }
+      .read .sheet {
+        height: auto;
+        min-height: 56.25cqw;
+      }
+      .read .body {
+        padding: 2.6cqw 0;
+      }
+      .read .cover .body {
+        padding: 0;
+      }
+      dialog {
+        width: min(550px, 94vw);
+        border: 1px solid var(--line);
+        background: var(--paper);
+        color: inherit;
+        border-radius: 12px;
+        padding: 20px;
+        max-height: 86dvh;
+      }
+      dialog::backdrop {
+        background: #08182cc9;
+      }
+      dialog nav {
+        overflow: auto;
+        max-height: 55dvh;
+        margin-top: 12px;
+      }
+      dialog input {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        background: var(--bg);
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 12px;
+      }
+      #light {
+        width: max-content;
+        max-width: 97vw;
+        max-height: 97dvh;
+        padding: 12px;
+      }
+      #light img {
+        max-width: 94vw;
+        width: auto;
+        max-height: 81dvh;
+        background: white;
+        cursor: zoom-in;
+      }
+      #light.zoom img {
+        max-width: none;
+        max-height: none;
+        cursor: zoom-out;
+      }
+      #light .row {
+        position: sticky;
+        top: 0;
+        left: 0;
+        background: var(--paper);
+        font-size: 14px;
+      }
+      .read #tips {
+        display: none;
+      }
+      #back {
+        color: var(--blue);
+      }
+      @media (max-width: 610px) {
+        footer:has(#back:not([hidden])) #toc {
+          width: 32px;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: clip;
+        }
+        footer:has(#back:not([hidden])) {
+          font-size: 12px;
+        }
+      }
+      @media (max-width: 1180px) {
+        .read aside {
+          display: none;
+        }
+        body.read main {
+          width: 96%;
+        }
+      }
+      @media (max-width: 900px) {
+        #tips,
+        header small,
+        #print {
+          display: none;
+        }
+        header,
+        footer {
+          font-size: 13px;
+        }
+        .brand {
+          font-size: 15px;
+        }
+      }
+      @media (max-height: 600px) and (orientation: landscape) {
+        body {
+          --bar: 34px;
+        }
+        header,
+        footer {
+          font-size: 12px;
+        }
+        button {
+          padding: 0.2em 0.5em;
+        }
+      }
+      @media screen and (max-width: 760px) and (orientation: portrait) {
+        body {
+          --bar: 48px;
+        }
+        .brand i,
+        #full,
+        #chapterPrefix {
+          display: none;
+        }
+        header,
+        footer {
+          gap: 1px;
+        }
+        button {
+          padding: 0.38em 0.52em;
+        }
+        #counter {
+          width: 64px;
+        }
+        #toc {
+          max-width: 34vw;
+          overflow: hidden;
+          white-space: nowrap;
+          text-overflow: ellipsis;
+        }
+        main,
+        body.read main {
+          height: auto;
+          display: block;
+          margin: var(--bar) 0 70px;
+          width: 100%;
+        }
+        article {
+          width: 100%;
+        }
+        .sheet {
+          font-size: 16px;
+          padding: 22px 18px;
+          height: auto;
+          min-height: calc(100dvh - 96px);
+          overflow: visible;
+        }
+        .line,
+        .line a,
+        figcaption,
+        .meta {
+          font-size: 12px;
+        }
+        .line {
+          gap: 10px;
+        }
+        .line > span:first-child {
+          border-width: 3px;
+          padding-left: 7px;
+        }
+        .line span:last-child {
+          text-align: right;
+        }
+        .sub,
+        .take,
+        .hint,
+        li p,
+        .call p,
+        .sample small,
+        .call small,
+        .ask button,
+        .sample button {
+          font-size: 14px;
+        }
+        h1 {
+          font-size: 26px;
+          margin: 22px 0 10px;
+        }
+        .cover h1 {
+          font-size: 9cqw;
+          margin-top: 10cqw;
+        }
+        .cover .sub {
+          font-size: 16px;
+        }
+        .cover .body {
+          position: relative;
+        }
+        .cover .take,
+        .cover .take b {
+          font-size: 12px;
+        }
+        .art {
+          width: 90%;
+          position: static;
+          margin: auto;
+        }
+        .meta {
+          position: static;
+          text-align: center;
+        }
+        .take {
+          display: block;
+          padding: 12px;
+          border-left-width: 3px;
+        }
+        .take b {
+          display: block;
+          margin-bottom: 5px;
+        }
+        .body,
+        .read .body {
+          padding: 22px 0;
+          gap: 10px;
+        }
+        .split,
+        .split.even {
+          grid-template-columns: 1fr;
+          gap: 20px;
+        }
+        li {
+          padding-left: 30px;
+        }
+        li + li {
+          margin-top: 14px;
+        }
+        li:before {
+          font-size: 15px;
+        }
+        li b {
+          font-size: 16px;
+        }
+        .photo img {
+          max-height: none;
+        }
+        .call,
+        .sample,
+        .ask {
+          padding: 18px;
+        }
+        .call strong {
+          font-size: 22px;
+        }
+        .sample pre,
+        .ask p {
+          font-size: 15px;
+        }
+        table,
+        th {
+          font-size: 13px;
+        }
+        td,
+        th {
+          padding: 9px 5px;
+        }
+        td:first-child {
+          white-space: normal;
+        }
+        td {
+          overflow-wrap: anywhere;
+        }
+        .lane > div {
+          padding: 14px 0;
+        }
+        .lane i {
+          height: 9px;
+        }
+        .read .cover .body {
+          padding: 20px 0;
+        }
+      }
+      @page {
+        size: 320mm 180mm;
+        margin: 0;
+      }
+      @media print {
+        body,
+        body.dark {
+          --paper: white;
+          --ink: #102441;
+          --text: #374962;
+          --muted: #546983;
+          --line: #d9e1eb;
+          --soft: #f2f6fc;
+          --blue: #245cd1;
+          --warm: #fff4eb;
+          --fire: #ad4400;
+          color-scheme: light;
+          background: white;
+          print-color-adjust: exact;
+          -webkit-print-color-adjust: exact;
+        }
+        main,
+        body.read main {
+          display: block;
+          margin: 0;
+          width: 100%;
+          height: auto;
+        }
+        article,
+        .read article {
+          display: block;
+          width: 100%;
+          margin: 0;
+          break-inside: avoid;
+          break-after: page;
+        }
+        article:last-child {
+          break-after: auto;
+        }
+        .sheet,
+        .read .sheet {
+          height: 56.24cqw;
+          min-height: 0;
+        }
+        .read .body {
+          padding: 0;
+        }
+        header,
+        footer,
+        aside,
+        .read aside,
+        dialog,
+        button[data-copy] {
+          display: none !important;
+        }
+      }
+      .jump {
+        font-weight: 650;
+        color: var(--blue);
+        padding: 0;
+        text-align: left;
+      }
+      .jump:hover {
+        text-decoration: underline;
+      }
+      @media print {
+        .jump {
+          color: var(--ink);
+        }
+      }
+
+      #meter {
+        position: absolute;
+        inset: -1px 0 auto;
+        height: 0;
+        z-index: 2;
+      }
+      #pageTrack {
+        display: flex;
+        align-items: center;
+        height: 0;
+        gap: 3px;
+      }
+      #pageTrack button {
+        flex: 1;
+        min-width: 0;
+        height: 18px;
+        position: relative;
+        border-radius: 0;
+        padding: 0;
+        background: none;
+        outline: none;
+      }
+      #pageTrack button:after {
+        content: "";
+        position: absolute;
+        inset: 50% 0 auto;
+        height: 4px;
+        background: var(--line);
+        border-radius: 2px;
+      }
+      #pageTrack .past:after,
+      #pageTrack [aria-current]:after {
+        background: var(--hot);
+      }
+      #pageTrack [aria-current]:after {
+        height: 6px;
+        box-shadow: 0 0 0 1px var(--paper);
+      }
+      #pageTrack .over:after {
+        background: var(--blue);
+        height: 6px;
+      }
+      #pagePicker {
+        position: absolute;
+        bottom: 8px;
+        left: 0;
+        right: 0;
+        margin: auto;
+        width: min(100%, 1540px);
+        border: 1px solid var(--line);
+        border-bottom: none;
+        border-radius: 12px 12px 0 0;
+        box-shadow: 0 -6px 22px #071c381c;
+        background: var(--paper);
+        padding: 12px 1.3vw 15px;
+        visibility: hidden;
+        opacity: 0;
+        transform: translateY(4px);
+        transition:
+          opacity 0.12s,
+          transform 0.12s;
+      }
+      #meter.open #pagePicker {
+        visibility: visible;
+        opacity: 1;
+        transform: none;
+      }
+      #pagePicker:after {
+        content: "";
+        position: absolute;
+        top: 100%;
+        height: 9px;
+        left: 0;
+        right: 0;
+        pointer-events: none;
+      }
+      #pageLabel {
+        display: flex;
+        align-items: baseline;
+        gap: 16px;
+        padding: 0 6px 9px;
+        margin-bottom: 8px;
+        border-bottom: 1px solid var(--line);
+        font-size: 15px;
+      }
+      #pageLabel small {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      #pageGrid {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 4px 8px;
+        max-height: 55dvh;
+        overflow: auto;
+      }
+      #pageGrid button {
+        overflow-wrap: anywhere;
+        display: flex;
+        gap: 9px;
+        align-items: center;
+        text-align: left;
+        padding: 8px 9px;
+        line-height: 1.4;
+        font-size: clamp(13px, 1.08vw, 17px);
+        border: 1px solid transparent;
+      }
+      #pageGrid button span {
+        flex: none;
+        font-size: 0.92em;
+        font-weight: 600;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+        min-width: 2.1em;
+      }
+      #pageGrid button.supp {
+        background: var(--soft);
+      }
+      #pageGrid button[aria-current] {
+        border-color: var(--hot);
+        background: var(--warm);
+        color: var(--fire);
+        font-weight: 650;
+      }
+      #pageGrid button[aria-current] span {
+        color: var(--fire);
+      }
+      #pageGrid button.over,
+      #pageGrid button:focus-visible {
+        border-color: var(--blue);
+        color: var(--blue);
+        background: var(--soft);
+        outline: none;
+      }
+      #toc:after {
+        content: "⌃";
+        margin-left: 9px;
+        font-size: 0.85em;
+        color: var(--muted);
+      }
+      @media (max-width: 1030px) {
+        #pageGrid {
+          gap: 3px;
+        }
+        #pageGrid button {
+          gap: 4px;
+          padding: 6px 4px;
+          font-size: 12px;
+        }
+        #pageLabel {
+          font-size: 13px;
+        }
+      }
+      @media (max-width: 800px), (hover: none) {
+        #pageTrack {
+          gap: 1px;
+          pointer-events: none;
+        }
+        #pageTrack button {
+          height: 3px;
+        }
+        #pageTrack button:after {
+          height: 3px;
+        }
+        #pagePicker,
+        #toc:after {
+          display: none;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #pagePicker {
+          transition: none;
+        }
+      }
+
+      .closing h1 {
+        margin: 0 0 2cqw;
+        font-size: 7.7cqw;
+        letter-spacing: 0.025em;
+      }
+
+      @media screen and (max-width: 760px) and (orientation: portrait) {
+        .closing h1 {
+          font-size: 12cqw;
+          margin-top: 17cqw;
+        }
+      }
+      .take span {
+        flex: 1;
+      }
+      .take .jump,
+      .take a {
+        flex: none;
+      }
+      .take a {
+        background: #245cd1;
+        color: white;
+        border-radius: 0.4em;
+        padding: 0.4em 0.8em;
+      }
+      .closing .sheet {
+        justify-content: center;
+      }
+      .closing .art {
+        top: 50%;
+        transform: translateY(-50%);
+      }
+      @media screen and (max-width: 760px) and (orientation: portrait) {
+        .closing .art {
+          transform: none;
+          margin: 4em auto 0;
+        }
+        .take a,
+        .take .jump {
+          display: block;
+          margin-top: 1em;
+          width: fit-content;
+        }
+        .line {
+          flex-wrap: wrap;
+        }
+        .line > span:first-child {
+          min-width: 0;
+        }
+      }
+      @media print {
+        .take .jump {
+          display: none;
+        }
+        .take a {
+          background: none;
+          color: var(--blue);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <i></i>
+        观测云
+      </div>
+      <small>用户访问监测</small>
+      <div class="spacer"></div>
+      <button id="find">搜索</button>
+      <button id="mode">阅读模式</button>
+      <button id="theme">深色</button>
+      <button id="print">导出 PDF</button>
+      <button id="full">全屏</button>
+    </header>
+    <aside id="left"><b>课程章节</b></aside>
+    <aside id="right"></aside>
+    <main>
+      <article id="start" class="cover" data-ch="课程首页" data-name="访问记录查询">
+        <div class="sheet">
+          <div class="line"><span>观测云</span></div>
+          <h1>
+            用户访问监测
+            <br />
+            从一次访问开始
+          </h1>
+          <div class="sub">用户点了提交，为什么没看到结果？</div>
+          <div class="body">
+            <svg class="art" viewBox="0 0 480 410" fill="none" aria-hidden="true">
+              <g stroke="var(--line)" stroke-width="1.5">
+                <circle cx="237" cy="203" r="180" />
+                <circle cx="237" cy="203" r="144" />
+                <circle cx="237" cy="203" r="108" />
+                <path d="M18 203h444M237 6v392" stroke-dasharray="3 6" />
+              </g>
+              <path
+                d="M20 268H95L136 182L165 221L213 113L256 254L281 196H340L368 140H460"
+                stroke="var(--hot)"
+                stroke-linejoin="round"
+                stroke-width="5"
+              />
+              <g fill="var(--paper)" stroke="var(--ink)" stroke-width="4">
+                <circle cx="95" cy="268" r="7" />
+                <circle cx="213" cy="113" r="7" />
+                <circle cx="340" cy="196" r="7" />
+                <circle cx="368" cy="140" r="7" />
+              </g>
+            </svg>
+          </div>
+        </div>
+      </article>
+      <article id="session" data-ch="01　查找记录" data-name="找到一次访问">
+        <div class="sheet">
+          <div class="line"><span></span></div>
+          <h1>怎样找到用户刚才的操作？</h1>
+          <div class="sub">用户访问监测　›　查看器　›　Session 会话</div>
+          <div class="body">
+            <div class="split even">
+              <ol>
+                <li>
+                  <b>选应用和时间</b>
+                  <p>选中用户访问的应用，将时间范围调到问题发生前后。</p>
+                </li>
+                <li>
+                  <b>打开一条会话</b>
+                  <p>核对用户访问的页面，按时间找到提交操作。</p>
+                </li>
+                <li>
+                  <b>查看操作后的记录</b>
+                  <p>看有没有对应的请求和错误，记下发生时间。</p>
+                </li>
+              </ol>
+              <div class="call">
+                <small>教学示例</small>
+                <strong>提交后没有提示</strong>
+                <p>用户在 10:05 打开表单，10:06 点击提交。会话中记录到一次点击和一次请求。</p>
+              </div>
+            </div>
+          </div>
+          <div class="take">
+            <b>下一步</b>
+            <span>检查这次请求的返回结果。</span>
+            <button class="jump" data-jump="lookup">数据类型速查 ↗</button>
+          </div>
+        </div>
+      </article>
+      <article id="result" data-ch="02　核对结果" data-name="核对请求结果">
+        <div class="sheet">
+          <div class="line"><span></span></div>
+          <h1>请求返回 200，提交成功了吗？</h1>
+          <div class="sub">教学示例　/　同一次提交</div>
+          <div class="body">
+            <table>
+              <thead>
+                <tr>
+                  <th>查看位置</th>
+                  <th>看到的记录</th>
+                  <th>可以确认什么</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>操作</td>
+                  <td>一次提交点击</td>
+                  <td>用户点击了按钮。</td>
+                </tr>
+                <tr>
+                  <td>资源</td>
+                  <td>HTTP 200</td>
+                  <td>接口成功返回了响应。</td>
+                </tr>
+                <tr>
+                  <td>业务系统</td>
+                  <td>表单校验失败</td>
+                  <td>系统没有保存表单。</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="take">
+            <b>排查结论</b>
+            <span>表单未保存。还需要核对页面为什么没有显示校验提示。</span>
+          </div>
+        </div>
+      </article>
+      <article id="thanks" class="cover closing" data-ch="结束页" data-name="谢谢大家">
+        <div class="sheet">
+          <h1>谢谢大家</h1>
+          <svg class="art" viewBox="0 0 480 410" fill="none" aria-hidden="true">
+            <g stroke="var(--line)" stroke-width="1.5">
+              <circle cx="237" cy="203" r="180" />
+              <circle cx="237" cy="203" r="144" />
+              <circle cx="237" cy="203" r="108" />
+              <path d="M18 203h444M237 6v392" stroke-dasharray="3 6" />
+            </g>
+            <path
+              d="M20 268H95L136 182L165 221L213 113L256 254L281 196H340L368 140H460"
+              stroke="var(--hot)"
+              stroke-linejoin="round"
+              stroke-width="5"
+            />
+            <g fill="var(--paper)" stroke="var(--ink)" stroke-width="4">
+              <circle cx="95" cy="268" r="7" />
+              <circle cx="213" cy="113" r="7" />
+              <circle cx="340" cy="196" r="7" />
+              <circle cx="368" cy="140" r="7" />
+            </g>
+          </svg>
+        </div>
+      </article>
+      <article id="lookup" data-appendix data-ch="附录" data-name="数据类型速查">
+        <div class="sheet">
+          <div class="line"><span></span></div>
+          <h1>要看哪类记录？</h1>
+          <div class="body">
+            <table>
+              <thead>
+                <tr>
+                  <th>问题</th>
+                  <th>入口</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>用户去过哪些页面？</td>
+                  <td>Session 会话</td>
+                </tr>
+                <tr>
+                  <td>用户点过按钮吗？</td>
+                  <td>Action 操作</td>
+                </tr>
+                <tr>
+                  <td>接口返回了什么状态码？</td>
+                  <td>Resource 资源</td>
+                </tr>
+                <tr>
+                  <td>页面报错了吗？</td>
+                  <td>Error 错误</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </article>
+    </main>
+    <footer>
+      <div id="meter" role="group" aria-label="逐页跳转">
+        <div id="pagePicker">
+          <div id="pageLabel">
+            <b>跳转到</b>
+            <small></small>
+          </div>
+          <div id="pageGrid"></div>
+        </div>
+        <div id="pageTrack"></div>
+      </div>
+      <button id="toc">☰　目录</button>
+      <div class="spacer"></div>
+      <button hidden id="back">返回正文</button>
+      <span id="tips" role="status"></span>
+      <div class="spacer"></div>
+      <button id="prev">← 上一页</button>
+      <span id="counter" aria-live="polite"></span>
+      <button id="next">下一页 →</button>
+    </footer>
+    <dialog id="menu">
+      <div class="row">
+        <b>课程目录</b>
+        <button class="close">关闭 ×</button>
+      </div>
+      <input id="search" placeholder="搜索章节、字段或问题" aria-label="搜索全部内容" />
+      <nav></nav>
+    </dialog>
+    <dialog id="light">
+      <div class="row">
+        <b id="caption"></b>
+        <button class="close">关闭 ×</button>
+      </div>
+      <img data-zoom-target alt="控制台截图" />
+    </dialog>
+    <script>
+      const $ = (s) => document.querySelector(s),
+        all = (s) => Array.from(document.querySelectorAll(s)),
+        slides = all("main > article"),
+        end = slides.filter((p) => !p.hasAttribute("data-appendix")).length,
+        menu = $("#menu"),
+        light = $("#light"),
+        search = $("#search"),
+        body = document.body;
+      let returnTo = 0,
+        pos = 0,
+        reading = false,
+        scrolling = false;
+      const pad = (n) => String(n).padStart(2, "0"),
+        num = (i) => (i < end ? pad(i + 1) : "附" + (i - end + 1));
+      function make(el, tag, str, fn) {
+        let t = document.createElement(tag);
+        t.textContent = str;
+        if (fn)
+          t.onclick = () => {
+            if (menu.open) menu.close();
+            fn();
+            t.blur();
+          };
+        el.append(t);
+        return t;
+      }
+      const footer = $("footer"),
+        rail = $("#meter"),
+        canHover = matchMedia("(min-width:801px) and (hover:hover)");
+      const track = $("#pageTrack"),
+        grid = $("#pageGrid"),
+        label = $("#pageLabel small");
+      let hideTimer, openTimer;
+      const parts = slides.map((s, i) => {
+        const first = s.querySelector(".line>span:first-child");
+        if (first && !first.textContent.trim()) first.textContent = s.dataset.ch;
+        const strip = make(track, "button", ""),
+          pick = make(grid, "button", ""),
+          seq = num(i);
+        strip.tabIndex = -1;
+        pick.tabIndex = -1;
+        make(pick, "span", seq);
+        pick.append(document.createTextNode(s.dataset.name));
+        if (i >= end) pick.classList.add("supp");
+        const description =
+          (i < end ? "第 " + seq + " 页" : "附录第 " + (i - end + 1) + " 页") + " · " + s.dataset.name;
+        for (const b of [strip, pick]) {
+          b.setAttribute("aria-label", "跳转到" + description);
+          b.onpointerenter = () => {
+            showRail();
+            previewPage(i);
+          };
+          b.onfocus = () => {
+            showRail();
+            previewPage(i);
+          };
+          b.onclick = () => {
+            b.blur();
+            go(i);
+            hideRail();
+          };
+          b.onkeydown = (e) => {
+            const columns = getComputedStyle(grid).gridTemplateColumns.split(" ").length;
+            const up = i - columns,
+              down = i + columns;
+            const d = {
+              ArrowLeft: i - 1,
+              ArrowRight: i + 1,
+              ArrowUp: up,
+              ArrowDown: down,
+              Home: 0,
+              End: slides.length - 1,
+            }[e.key];
+            if (e.key === "Escape") {
+              e.preventDefault();
+              e.stopPropagation();
+              b.blur();
+              hideRail();
+              return;
+            }
+            if (d !== undefined) {
+              e.preventDefault();
+              e.stopPropagation();
+              parts[Math.max(0, Math.min(slides.length - 1, d))].pick.focus();
+            }
+            if (e.key === " " || e.key === "Enter") e.stopPropagation();
+          };
+        }
+        return { strip, pick, description };
+      });
+      function previewPage(i) {
+        parts.forEach(({ strip, pick }, j) => {
+          strip.classList.toggle("over", j === i && i !== pos);
+          pick.classList.toggle("over", j === i && i !== pos);
+        });
+        label.textContent = slides[i].dataset.ch + "　/　" + parts[i].description;
+      }
+      function hideRail() {
+        clearTimeout(openTimer);
+        clearTimeout(hideTimer);
+        rail.classList.remove("open");
+      }
+      function showRail() {
+        if (!canHover.matches || document.querySelector("dialog[open]")) return;
+        clearTimeout(openTimer);
+        clearTimeout(hideTimer);
+        if (!rail.classList.contains("open")) previewPage(pos);
+        rail.classList.add("open");
+      }
+      function syncRail() {
+        parts.forEach(({ strip, pick }, i) => {
+          for (const button of [strip, pick]) {
+            if (i === pos) button.setAttribute("aria-current", "page");
+            else button.removeAttribute("aria-current");
+          }
+          strip.classList.toggle("past", i < pos);
+          strip.tabIndex = canHover.matches && i === pos ? 0 : -1;
+        });
+        previewPage(pos);
+      }
+      rail.onfocusout = (e) => {
+        if (!rail.contains(e.relatedTarget)) hideRail();
+      };
+      rail.onpointerenter = showRail;
+      footer.onpointerenter = () => {
+        clearTimeout(hideTimer);
+        clearTimeout(openTimer);
+        openTimer = setTimeout(showRail, 135);
+      };
+      $("#toc").onpointerenter = showRail;
+      footer.onpointerleave = () => {
+        clearTimeout(openTimer);
+        clearTimeout(hideTimer);
+        hideTimer = setTimeout(hideRail, 65);
+      };
+      canHover.addEventListener("change", () => {
+        hideRail();
+        syncRail();
+      });
+      window.addEventListener("blur", hideRail);
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") hideRail();
+      });
+
+      function bar() {
+        const item = slides[pos],
+          ch = item.dataset.ch,
+          supp = pos >= end;
+        $("#tips").textContent = "";
+        $("#back").hidden = !supp;
+        $("#back").onclick = () => go(returnTo);
+        $("#counter").textContent = num(pos) + " / " + (supp ? slides.length - end : end);
+        $("#toc").textContent = "☰　" + ch;
+        $("#toc").setAttribute("aria-label", "当前章节 " + ch + "，打开全部目录");
+        $("#prev").disabled = pos === 0;
+        $("#next").textContent =
+          pos === end - 1 ? "课程目录" : pos === slides.length - 1 ? "回正文" : "下一页 →";
+        syncRail();
+        const hash = "#" + encodeURIComponent(item.id);
+        if (location.hash !== hash) history.replaceState(null, "", hash);
+        if (reading) {
+          all("#left button").forEach((b) => b.classList.toggle("chosen", b.textContent === ch));
+          $("#right").replaceChildren();
+          make($("#right"), "b", "本章目录");
+          slides.forEach((p, i) => {
+            if (p.dataset.ch === ch)
+              make($("#right"), "button", p.dataset.name, () => go(i)).classList.toggle("chosen", i === pos);
+          });
+        }
+      }
+      function go(i) {
+        if (!Number.isInteger(i) || i < 0 || i >= slides.length) return;
+        if (pos < end && i >= end) returnTo = pos;
+        pos = i;
+        slides.forEach((s, k) => s.classList.toggle("active", i === k));
+        bar();
+        if (reading) slides[i].scrollIntoView({ block: "start" });
+        else window.scrollTo(0, 0);
+      }
+      all("[data-jump]").forEach(
+        (b) =>
+          (b.onclick = () => {
+            go(slides.findIndex((p) => p.id === b.dataset.jump));
+          }),
+      );
+      function nav() {
+        let q = search.value.trim().toLowerCase(),
+          prev = "",
+          list = $("#menu nav");
+        list.replaceChildren();
+        slides.forEach((p, i) => {
+          if (q && !(p.dataset.ch + p.textContent + p.dataset.name).toLowerCase().includes(q)) return;
+          if (prev !== p.dataset.ch) {
+            prev = p.dataset.ch;
+            make(list, "b", prev);
+          }
+          make(list, "button", num(i) + "　" + p.dataset.name, () => go(i)).classList.toggle(
+            "chosen",
+            pos === i,
+          );
+        });
+        if (!list.children.length) make(list, "p", "没有匹配内容，请更换关键词。");
+      }
+      function openMenu(focus = false) {
+        hideRail();
+        search.value = "";
+        nav();
+        menu.showModal();
+        $("#menu nav").scrollTop = 0;
+        if (focus) search.focus();
+        else {
+          menu.querySelector("button").focus();
+          $("#menu nav .chosen")?.scrollIntoView({ block: "nearest" });
+        }
+      }
+      function next() {
+        if (pos !== end - 1) go(pos === slides.length - 1 ? returnTo : pos + 1);
+      }
+      $("#next").onclick = (e) => {
+        e.currentTarget.blur();
+        pos === end - 1 ? openMenu() : next();
+      };
+      $("#prev").onclick = (e) => {
+        e.currentTarget.blur();
+        go(pos - 1);
+      };
+      $("#toc").onclick = () => openMenu();
+      $("#find").onclick = () => openMenu(true);
+      search.oninput = nav;
+      search.onkeydown = (e) => {
+        if (e.key === "Enter") $("#menu nav button")?.click();
+      };
+      all("dialog").forEach((d) => {
+        d.querySelector(".close")?.addEventListener("click", () => d.close());
+        d.onclick = (e) => {
+          if (e.target === d) d.close();
+        };
+      });
+      let last = "";
+      slides.forEach((p, i) => {
+        if (p.dataset.ch !== last) {
+          last = p.dataset.ch;
+          make($("#left"), "button", last, () => go(i));
+        }
+      });
+      $("#mode").onclick = () => {
+        reading = body.classList.toggle("read");
+        $("#mode").textContent = reading ? "演示模式" : "阅读模式";
+        go(pos);
+      };
+      addEventListener("scroll", () => {
+        if (!reading || scrolling) return;
+        scrolling = true;
+        requestAnimationFrame(() => {
+          scrolling = false;
+          if (!reading) return;
+          const i =
+            window.scrollY + innerHeight >= document.documentElement.scrollHeight - 3
+              ? slides.length - 1
+              : slides.reduce((a, p, i) => (p.getBoundingClientRect().top < innerHeight * 0.42 ? i : a), 0);
+          if (i !== pos) {
+            if (pos < end && i >= end) returnTo = pos;
+            pos = i;
+            bar();
+          }
+        });
+      });
+      $("#theme").onclick = () => {
+        $("#theme").textContent = body.classList.toggle("dark") ? "浅色" : "深色";
+      };
+      $("#print").onclick = () => window.print();
+      $("#full").onclick = async () => {
+        try {
+          if (document.fullscreenElement) await document.exitFullscreen();
+          else await document.documentElement.requestFullscreen();
+        } catch {
+          $("#tips").textContent = "请使用浏览器的全屏菜单";
+        }
+      };
+      document.onfullscreenchange = () =>
+        ($("#full").textContent = document.fullscreenElement ? "退出全屏" : "全屏");
+      all(".photo").forEach(
+        (b) =>
+          (b.onclick = () => {
+            const im = b.querySelector("img");
+            $("#light img").src = im.src;
+            $("#caption").textContent = im.alt;
+            light.classList.remove("zoom");
+            light.showModal();
+          }),
+      );
+      $("#light img").onclick = () => light.classList.toggle("zoom");
+      all("[data-copy]").forEach(
+        (b) =>
+          (b.onclick = async () => {
+            const val = document.getElementById(b.dataset.copy).innerText,
+              initial = b.textContent;
+            let ok = false;
+            try {
+              await navigator.clipboard.writeText(val);
+              ok = true;
+            } catch {
+              const t = document.createElement("textarea");
+              t.value = val;
+              t.style.position = "fixed";
+              (b.closest("dialog") || body).append(t);
+              t.select();
+              try {
+                ok = document.execCommand("copy");
+              } catch {}
+              t.remove();
+            }
+            b.textContent = ok ? "已复制" : "请选中文本复制";
+            setTimeout(() => (b.textContent = initial), 1600);
+          }),
+      );
+      document.addEventListener("keydown", (e) => {
+        if (
+          document.querySelector("dialog[open]") ||
+          e.ctrlKey ||
+          e.metaKey ||
+          e.altKey ||
+          e.target.closest("input,textarea,select,[contenteditable]")
+        )
+          return;
+        if (e.key === " " && e.target.closest("button,a,summary")) return;
+        const k = e.key.toLowerCase();
+        let f = { "/": () => openMenu(true), r: () => $("#mode").click(), f: () => $("#full").click() }[k];
+        if (!reading)
+          f =
+            f ||
+            {
+              arrowright: next,
+              pagedown: next,
+              " ": next,
+              arrowleft: () => go(pos - 1),
+              pageup: () => go(pos - 1),
+              home: () => go(0),
+              end: () => go(end - 1),
+            }[k];
+        if (f) {
+          e.preventDefault();
+          f();
+        }
+      });
+      let touch = null;
+      document.addEventListener(
+        "touchstart",
+        (e) => {
+          touch = e.touches.length === 1 ? e.touches[0] : null;
+        },
+        { passive: true },
+      );
+      document.addEventListener(
+        "touchend",
+        (e) => {
+          if (!touch || document.querySelector("dialog[open]") || reading) return;
+          const p = e.changedTouches[0],
+            dx = p.clientX - touch.clientX;
+          if (Math.abs(dx) > 70 && Math.abs(dx) > 2 * Math.abs(touch.clientY - p.clientY))
+            dx < 0 ? next() : go(pos - 1);
+          touch = null;
+        },
+        { passive: true },
+      );
+      function route() {
+        go(
+          Math.max(
+            0,
+            slides.findIndex((s) => "#" + encodeURIComponent(s.id) === location.hash),
+          ),
+        );
+      }
+      window.onhashchange = route;
+      route();
+    </script>
+  </body>
+</html>
