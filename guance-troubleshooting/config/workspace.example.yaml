@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "browser": "auto",
+  "source_root": "",
+  "reports_root": "",
+  "workspaces": [
+    {"role":"platform", "site":"", "name":"", "uuid":"", "index":"default", "owl_host":"", "profile":""},
+    {"role":"func",     "site":"", "name":"", "uuid":"", "index":"default", "owl_host":"", "profile":""},
+    {"role":"overseas", "site":"", "name":"", "uuid":"", "index":"default", "owl_host":"", "profile":""}
+  ]
+}
